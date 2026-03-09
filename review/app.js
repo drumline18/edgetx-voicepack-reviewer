@@ -56,12 +56,17 @@ function getClipReview(clip) {
 
 function saveReviewStore() {
   if (!state.selectedPack) return;
-  localStorage.setItem(reviewKey(state.selectedPack), JSON.stringify(state.reviewStore));
+  localStorage.setItem(
+    reviewKey(state.selectedPack),
+    JSON.stringify(state.reviewStore),
+  );
 }
 
 function loadReviewStore(packId) {
   try {
-    state.reviewStore = JSON.parse(localStorage.getItem(reviewKey(packId)) || "{}");
+    state.reviewStore = JSON.parse(
+      localStorage.getItem(reviewKey(packId)) || "{}",
+    );
   } catch {
     state.reviewStore = {};
   }
@@ -83,7 +88,11 @@ async function fetchJson(url, options = {}) {
 }
 
 function currentClip() {
-  if (state.selectedIndex < 0 || state.selectedIndex >= state.filteredClips.length) return null;
+  if (
+    state.selectedIndex < 0 ||
+    state.selectedIndex >= state.filteredClips.length
+  )
+    return null;
   return state.filteredClips[state.selectedIndex];
 }
 
@@ -118,6 +127,7 @@ function setStatus(status) {
     status,
     note: elements.noteInput.value,
   };
+  updateStatusButtons(status);
   saveReviewStore();
   applyFilters();
   if (status === "approved" && state.filteredClips.length) moveSelection(1);
@@ -125,7 +135,10 @@ function setStatus(status) {
 
 function populatePackOptions() {
   const options = state.packs
-    .map((pack) => `<option value="${pack.id}">${pack.name} (${pack.wavCount})</option>`)
+    .map(
+      (pack) =>
+        `<option value="${pack.id}">${pack.name} (${pack.wavCount})</option>`,
+    )
     .join("");
   elements.packSelect.innerHTML = options;
   elements.sourcePackSelect.innerHTML = options;
@@ -139,7 +152,9 @@ function suggestPackFields() {
   }
   if (!elements.newNameInput.value.trim()) {
     const source = state.packs.find((pack) => pack.id === sourcePack);
-    elements.newNameInput.value = source ? `${source.name} Copy` : `${sourcePack} Copy`;
+    elements.newNameInput.value = source
+      ? `${source.name} Copy`
+      : `${sourcePack} Copy`;
   }
   if (!elements.newCsvInput.value.trim()) {
     elements.newCsvInput.value = `voices/${elements.newPackInput.value.trim()}.csv`;
@@ -147,7 +162,9 @@ function suggestPackFields() {
 }
 
 function populatePathOptions() {
-  const paths = [...new Set(state.clips.map((clip) => clip.path || "ROOT"))].sort();
+  const paths = [
+    ...new Set(state.clips.map((clip) => clip.path || "ROOT")),
+  ].sort();
   elements.pathFilter.innerHTML = [`<option value="">All paths</option>`]
     .concat(paths.map((path) => `<option value="${path}">${path}</option>`))
     .join("");
@@ -160,7 +177,15 @@ function applyFilters() {
 
   state.filteredClips = state.clips.filter((clip) => {
     const review = getClipReview(clip);
-    const haystack = [clip.filename, clip.translation, clip.source, clip.context, clip.path].join(" ").toLowerCase();
+    const haystack = [
+      clip.filename,
+      clip.translation,
+      clip.source,
+      clip.context,
+      clip.path,
+    ]
+      .join(" ")
+      .toLowerCase();
     const matchesQuery = !query || haystack.includes(query);
     const clipPath = clip.path || "ROOT";
     const matchesPath = !pathFilter || clipPath === pathFilter;
@@ -170,7 +195,10 @@ function applyFilters() {
 
   if (!state.filteredClips.length) {
     state.selectedIndex = -1;
-  } else if (state.selectedIndex < 0 || state.selectedIndex >= state.filteredClips.length) {
+  } else if (
+    state.selectedIndex < 0 ||
+    state.selectedIndex >= state.filteredClips.length
+  ) {
     state.selectedIndex = 0;
   }
 
@@ -201,8 +229,15 @@ function renderList() {
     node.classList.add(`is-${review.status}`);
     if (index === state.selectedIndex) node.classList.add("active");
     node.querySelector(".state-dot").classList.add(review.status);
-    node.querySelector(".clip-name").textContent = clip.translation || clip.filename;
-    node.querySelector(".clip-sub").textContent = [clip.filename, clip.path || "ROOT", clip.source].filter(Boolean).join(" | ");
+    node.querySelector(".clip-name").textContent =
+      clip.translation || clip.filename;
+    node.querySelector(".clip-sub").textContent = [
+      clip.filename,
+      clip.path || "ROOT",
+      clip.source,
+    ]
+      .filter(Boolean)
+      .join(" | ");
     node.querySelector(".clip-state").textContent = review.status;
     node.addEventListener("click", () => {
       state.selectedIndex = index;
@@ -211,18 +246,31 @@ function renderList() {
     });
     elements.clipList.appendChild(node);
   });
+
+  const activeRow = elements.clipList.querySelector(".clip-row.active");
+  if (activeRow) activeRow.scrollIntoView({ block: "nearest" });
+}
+
+function updateStatusButtons(status) {
+  elements.statusButtons.forEach((btn) => {
+    btn.classList.toggle("active-status", btn.dataset.status === status);
+  });
 }
 
 function renderCurrentClip() {
-  const currentPack = state.packs.find((pack) => pack.id === state.selectedPack);
+  const currentPack = state.packs.find(
+    (pack) => pack.id === state.selectedPack,
+  );
   const canGeneratePack = Boolean(currentPack?.canSynthesize);
   setGeneratePackEnabled(canGeneratePack);
   if (canGeneratePack) {
-    elements.generatePackHint.textContent = "Generate or refresh all missing clips for this pack.";
+    elements.generatePackHint.textContent =
+      "Generate or refresh all missing clips for this pack.";
   } else if (currentPack?.missingEnv?.length) {
     elements.generatePackHint.textContent = `Pack generation hidden until these env vars are set: ${currentPack.missingEnv.join(", ")}.`;
   } else {
-    elements.generatePackHint.textContent = "Pack generation is not configured for the selected pack.";
+    elements.generatePackHint.textContent =
+      "Audio Synthesis not configured. Please refer to the README.";
   }
 
   const clip = currentClip();
@@ -234,7 +282,9 @@ function renderCurrentClip() {
     elements.audioPlayer.removeAttribute("src");
     elements.noteInput.value = "";
     elements.synthStatus.textContent = "Ready";
-    elements.translationHint.textContent = "Select a clip to review its CSV text.";
+    elements.translationHint.textContent =
+      "Select a clip to review its CSV text.";
+    updateStatusButtons("");
     setSynthControlsEnabled(false);
     setSynthesisVisibility(false);
     setSaveVisibility(false);
@@ -252,15 +302,23 @@ function renderCurrentClip() {
     elements.audioPlayer.removeAttribute("src");
   }
   elements.noteInput.value = review.note || "";
-  elements.synthStatus.textContent = clip.canSynthesize ? "Ready" : (clip.canEdit ? "Editable" : "Read-only");
+  updateStatusButtons(review.status);
+  elements.synthStatus.textContent = clip.canSynthesize
+    ? "Ready"
+    : clip.canEdit
+      ? "Editable"
+      : "Read-only";
   if (clip.canSynthesize) {
-    elements.translationHint.textContent = "Edit the CSV translation and resynthesize this clip.";
+    elements.translationHint.textContent =
+      "Edit the CSV translation and resynthesize this clip.";
   } else if (clip.missingEnv?.length) {
     elements.translationHint.textContent = `Synthesis hidden until these env vars are set: ${clip.missingEnv.join(", ")}.`;
   } else if (clip.canEdit) {
-    elements.translationHint.textContent = "Edit and save the CSV text for this clip.";
+    elements.translationHint.textContent =
+      "Edit and save the CSV text for this clip.";
   } else {
-    elements.translationHint.textContent = "This clip is view-only in the current workspace.";
+    elements.translationHint.textContent =
+      "This clip is view-only in the current workspace.";
   }
   setSynthControlsEnabled(Boolean(clip.canEdit));
   setSynthesisVisibility(Boolean(clip.canSynthesize));
@@ -289,7 +347,9 @@ async function saveCurrentClip() {
     if (payload.clip) {
       const clipIndex = state.clips.findIndex((entry) => entry.id === clip.id);
       if (clipIndex >= 0) state.clips[clipIndex] = payload.clip;
-      const filteredIndex = state.filteredClips.findIndex((entry) => entry.id === clip.id);
+      const filteredIndex = state.filteredClips.findIndex(
+        (entry) => entry.id === clip.id,
+      );
       if (filteredIndex >= 0) {
         state.filteredClips[filteredIndex] = payload.clip;
         state.selectedIndex = filteredIndex;
@@ -328,7 +388,9 @@ async function resynthesizeCurrentClip() {
     if (payload.clip) {
       const clipIndex = state.clips.findIndex((entry) => entry.id === clip.id);
       if (clipIndex >= 0) state.clips[clipIndex] = payload.clip;
-      const filteredIndex = state.filteredClips.findIndex((entry) => entry.id === clip.id);
+      const filteredIndex = state.filteredClips.findIndex(
+        (entry) => entry.id === clip.id,
+      );
       if (filteredIndex >= 0) {
         state.filteredClips[filteredIndex] = payload.clip;
         state.selectedIndex = filteredIndex;
@@ -395,7 +457,11 @@ async function generateEntirePack() {
     state.packs = packsPayload.packs;
     populatePackOptions();
     elements.packSelect.value = state.selectedPack;
-    if ([...elements.sourcePackSelect.options].some((option) => option.value === state.selectedPack)) {
+    if (
+      [...elements.sourcePackSelect.options].some(
+        (option) => option.value === state.selectedPack,
+      )
+    ) {
       elements.sourcePackSelect.value = state.selectedPack;
     }
     await loadPack(state.selectedPack);
@@ -403,7 +469,9 @@ async function generateEntirePack() {
   } catch (error) {
     elements.generatePackHint.textContent = `Error: ${error.message}`;
   } finally {
-    const currentPack = state.packs.find((pack) => pack.id === state.selectedPack);
+    const currentPack = state.packs.find(
+      (pack) => pack.id === state.selectedPack,
+    );
     setGeneratePackEnabled(Boolean(currentPack?.canSynthesize));
   }
 }
@@ -411,7 +479,9 @@ async function generateEntirePack() {
 async function loadPack(packId) {
   state.selectedPack = packId;
   loadReviewStore(packId);
-  const payload = await fetchJson(`/api/clips?pack=${encodeURIComponent(packId)}`);
+  const payload = await fetchJson(
+    `/api/clips?pack=${encodeURIComponent(packId)}`,
+  );
   state.clips = payload.clips;
   state.selectedIndex = state.clips.length ? 0 : -1;
   populatePathOptions();
@@ -420,7 +490,9 @@ async function loadPack(packId) {
 
 function moveSelection(delta) {
   if (!state.filteredClips.length) return;
-  state.selectedIndex = (state.selectedIndex + delta + state.filteredClips.length) % state.filteredClips.length;
+  state.selectedIndex =
+    (state.selectedIndex + delta + state.filteredClips.length) %
+    state.filteredClips.length;
   renderList();
   renderCurrentClip();
 }
@@ -432,7 +504,9 @@ function togglePlayback() {
 }
 
 function bindEvents() {
-  elements.packSelect.addEventListener("change", () => loadPack(elements.packSelect.value));
+  elements.packSelect.addEventListener("change", () =>
+    loadPack(elements.packSelect.value),
+  );
   elements.generatePackBtn.addEventListener("click", generateEntirePack);
   elements.sourcePackSelect.addEventListener("change", suggestPackFields);
   elements.newPackInput.addEventListener("input", () => {
@@ -509,7 +583,8 @@ async function init() {
     await loadPack(defaultPack.id);
   } else {
     elements.clipTitle.textContent = "No packs found";
-    elements.translationInput.value = "Point the server at a workspace with SOUNDS/.";
+    elements.translationInput.value =
+      "Point the server at a workspace with SOUNDS/.";
     elements.translationHint.textContent = "No reviewable clips were found.";
     setSynthControlsEnabled(false);
     setSynthesisVisibility(false);

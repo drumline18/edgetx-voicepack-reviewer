@@ -5,24 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Voicepack Reviewer</title>
   <link rel="stylesheet" href="/review/styles.css">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 </head>
 <body>
   <div class="page-shell">
     <aside class="sidebar">
       <div class="brand">
-        <p class="eyebrow">Local Tool</p>
         <h1>Voicepack Reviewer</h1>
-        <p class="subtitle">Review generated prompts, edit clip text, and optionally resynthesize from your own workspace.</p>
+        <p class="subtitle">Review, edit and resynthesize your EdgeTX voice packs.</p>
       </div>
 
-      <div class="workspace-box">
-        <label class="field-label">Workspace</label>
-        <p id="workspacePath">Loading...</p>
-      </div>
+      <p id="workspacePath" style="display:none"></p>
 
       <div class="workspace-box">
         <label class="field-label">Pack Actions</label>
-        <button id="generatePackBtn" type="button">Generate Entire Pack</button>
+        <button id="generatePackBtn" type="button" class="btn-primary"><i data-lucide="sparkles"></i> Generate Entire Pack</button>
         <p id="generatePackHint" class="input-hint">Available when synthesis is configured for the selected pack.</p>
       </div>
 
@@ -30,7 +27,7 @@
       <select id="packSelect"></select>
 
       <details class="create-pack-box">
-        <summary>Create New Pack</summary>
+        <summary><i data-lucide="package-plus"></i> Create New Pack</summary>
         <label class="field-label" for="sourcePackSelect">Duplicate From</label>
         <select id="sourcePackSelect"></select>
 
@@ -46,7 +43,7 @@
         <label class="field-label" for="newVoiceInput">Voice Override</label>
         <input id="newVoiceInput" type="text" placeholder="Optional Azure voice name">
 
-        <button id="createPackBtn" type="button">Create Pack</button>
+        <button id="createPackBtn" type="button" class="btn-primary"><i data-lucide="copy-plus"></i> Create Pack</button>
         <p id="createPackStatus" class="input-hint">Duplicate an existing pack to start a new language or accent variant.</p>
       </details>
 
@@ -113,9 +110,9 @@
         </div>
 
         <div id="synthRow" class="nav-row synth-row">
-          <button id="saveTextBtn">Save Text</button>
-          <button id="synthesizeBtn">Save + Resynthesize</button>
-          <button id="reloadClipBtn">Reload Clip</button>
+          <button id="saveTextBtn"><i data-lucide="save"></i> Save Text</button>
+          <button id="synthesizeBtn" class="btn-primary"><i data-lucide="audio-waveform"></i> Save + Resynthesize</button>
+          <button id="reloadClipBtn"><i data-lucide="refresh-cw"></i> Reload Clip</button>
         </div>
 
         <div id="synthStatus" class="synth-status">Ready</div>
@@ -123,9 +120,9 @@
         <audio id="audioPlayer" controls preload="none"></audio>
 
         <div class="nav-row">
-          <button id="prevBtn">Previous</button>
-          <button id="playBtn">Play / Pause</button>
-          <button id="nextBtn">Next</button>
+          <button id="prevBtn"><i data-lucide="skip-back"></i> Previous</button>
+          <button id="playBtn"><i data-lucide="play"></i> Play / Pause</button>
+          <button id="nextBtn">Next <i data-lucide="skip-forward"></i></button>
         </div>
 
         <label class="field-label" for="noteInput">Review note</label>
@@ -154,5 +151,6 @@
   </template>
 
   <script src="/review/app.js"></script>
+  <script>lucide.createIcons();</script>
 </body>
 </html>

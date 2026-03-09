@@ -3,10 +3,7 @@
     "fr_ca-sylvie": {
       "name": "Quebec French Sylvie",
       "csv": "voices/fr-CA.csv",
-      "required_env": [
-        "COGNITIVE_SERVICE_API_KEY",
-        "SERVICE_REGION"
-      ],
+      "required_env": ["COGNITIVE_SERVICE_API_KEY", "SERVICE_REGION"],
       "synth_command": [
         "python",
         "voice-gen.py",
