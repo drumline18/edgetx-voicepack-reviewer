@@ -1,0 +1,19 @@
+{
+  "packs": {
+    "fr_ca-sylvie": {
+      "name": "Quebec French Sylvie",
+      "csv": "voices/fr-CA.csv",
+      "synth_command": [
+        "python",
+        "voice-gen.py",
+        "voices/fr-CA.csv",
+        "fr-CA-Sylvie:DragonHDLatestNeural",
+        "fr_ca-sylvie",
+        "--rate",
+        "0.96",
+        "--delay",
+        "1"
+      ]
+    }
+  }
+}

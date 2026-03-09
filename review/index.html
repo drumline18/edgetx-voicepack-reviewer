@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voicepack Reviewer</title>
+  <link rel="stylesheet" href="/review/styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <p class="eyebrow">Local Tool</p>
+        <h1>Voicepack Reviewer</h1>
+        <p class="subtitle">Review generated prompts, edit clip text, and optionally resynthesize from your own workspace.</p>
+      </div>
+
+      <div class="workspace-box">
+        <label class="field-label">Workspace</label>
+        <p id="workspacePath">Loading...</p>
+      </div>
+
+      <label class="field-label" for="packSelect">Pack</label>
+      <select id="packSelect"></select>
+
+      <label class="field-label" for="searchInput">Search</label>
+      <input id="searchInput" type="search" placeholder="Text, filename, context">
+
+      <label class="field-label" for="pathFilter">Path</label>
+      <select id="pathFilter">
+        <option value="">All paths</option>
+      </select>
+
+      <label class="field-label" for="statusFilter">Review State</label>
+      <select id="statusFilter">
+        <option value="">All clips</option>
+        <option value="pending">Pending</option>
+        <option value="approved">Approved</option>
+        <option value="needs-work">Needs work</option>
+      </select>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="legend">
+        <div><span class="dot pending"></span>Pending</div>
+        <div><span class="dot approved"></span>Approved</div>
+        <div><span class="dot needs-work"></span>Needs work</div>
+      </div>
+
+      <div class="tips">
+        <p>Shortcuts</p>
+        <ul>
+          <li><kbd>Space</kbd> play/pause</li>
+          <li><kbd>J</kbd>/<kbd>K</kbd> next/prev</li>
+          <li><kbd>1</kbd> pending</li>
+          <li><kbd>2</kbd> approved</li>
+          <li><kbd>3</kbd> needs work</li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <section class="player-card">
+        <div class="player-topline">
+          <div>
+            <p class="eyebrow" id="clipMeta">No clip loaded</p>
+            <h2 id="clipTitle">Select a pack to start reviewing</h2>
+          </div>
+          <div class="status-buttons">
+            <button data-status="pending">Pending</button>
+            <button data-status="approved">Approved</button>
+            <button data-status="needs-work">Needs work</button>
+          </div>
+        </div>
+
+        <div class="clip-copy">
+          <div>
+            <label for="translationInput">AI Reads This Text</label>
+            <textarea id="translationInput" rows="4" placeholder="Editable synthesis text"></textarea>
+          </div>
+          <div>
+            <label>Source</label>
+            <p id="sourceText">-</p>
+          </div>
+        </div>
+
+        <div class="nav-row synth-row">
+          <button id="synthesizeBtn">Save + Resynthesize</button>
+          <button id="reloadClipBtn">Reload Clip</button>
+          <div id="synthStatus" class="synth-status">Ready</div>
+        </div>
+
+        <audio id="audioPlayer" controls preload="none"></audio>
+
+        <div class="nav-row">
+          <button id="prevBtn">Previous</button>
+          <button id="playBtn">Play / Pause</button>
+          <button id="nextBtn">Next</button>
+        </div>
+
+        <label class="field-label" for="noteInput">Review note</label>
+        <textarea id="noteInput" rows="4" placeholder="Accent, pacing, pronunciation, odd phrasing..."></textarea>
+      </section>
+
+      <section class="list-card">
+        <div class="list-head">
+          <h3>Clips</h3>
+          <p id="listSummary"></p>
+        </div>
+        <div id="clipList" class="clip-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <template id="clipRowTemplate">
+    <button class="clip-row" type="button">
+      <span class="state-dot"></span>
+      <span class="clip-main">
+        <span class="clip-name"></span>
+        <span class="clip-sub"></span>
+      </span>
+      <span class="clip-state"></span>
+    </button>
+  </template>
+
+  <script src="/review/app.js"></script>
+</body>
+</html>
