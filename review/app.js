@@ -11,7 +11,16 @@ const state = {
 
 const elements = {
   workspacePath: document.querySelector("#workspacePath"),
+  generatePackBtn: document.querySelector("#generatePackBtn"),
+  generatePackHint: document.querySelector("#generatePackHint"),
   packSelect: document.querySelector("#packSelect"),
+  sourcePackSelect: document.querySelector("#sourcePackSelect"),
+  newPackInput: document.querySelector("#newPackInput"),
+  newNameInput: document.querySelector("#newNameInput"),
+  newCsvInput: document.querySelector("#newCsvInput"),
+  newVoiceInput: document.querySelector("#newVoiceInput"),
+  createPackBtn: document.querySelector("#createPackBtn"),
+  createPackStatus: document.querySelector("#createPackStatus"),
   searchInput: document.querySelector("#searchInput"),
   pathFilter: document.querySelector("#pathFilter"),
   statusFilter: document.querySelector("#statusFilter"),
@@ -19,8 +28,11 @@ const elements = {
   clipMeta: document.querySelector("#clipMeta"),
   clipTitle: document.querySelector("#clipTitle"),
   translationInput: document.querySelector("#translationInput"),
+  translationHint: document.querySelector("#translationHint"),
   sourceText: document.querySelector("#sourceText"),
   audioPlayer: document.querySelector("#audioPlayer"),
+  synthRow: document.querySelector("#synthRow"),
+  saveTextBtn: document.querySelector("#saveTextBtn"),
   synthesizeBtn: document.querySelector("#synthesizeBtn"),
   reloadClipBtn: document.querySelector("#reloadClipBtn"),
   synthStatus: document.querySelector("#synthStatus"),
@@ -81,8 +93,21 @@ function clipAudioUrl(clip) {
 }
 
 function setSynthControlsEnabled(enabled) {
-  elements.translationInput.disabled = !enabled;
+  elements.translationInput.readOnly = !enabled;
+  elements.saveTextBtn.disabled = !enabled;
   elements.synthesizeBtn.disabled = !enabled;
+}
+
+function setSynthesisVisibility(visible) {
+  elements.synthRow.classList.toggle("hidden", !visible);
+}
+
+function setSaveVisibility(visible) {
+  elements.saveTextBtn.classList.toggle("hidden", !visible);
+}
+
+function setGeneratePackEnabled(enabled) {
+  elements.generatePackBtn.disabled = !enabled;
 }
 
 function setStatus(status) {
@@ -99,9 +124,26 @@ function setStatus(status) {
 }
 
 function populatePackOptions() {
-  elements.packSelect.innerHTML = state.packs
+  const options = state.packs
     .map((pack) => `<option value="${pack.id}">${pack.name} (${pack.wavCount})</option>`)
     .join("");
+  elements.packSelect.innerHTML = options;
+  elements.sourcePackSelect.innerHTML = options;
+}
+
+function suggestPackFields() {
+  const sourcePack = elements.sourcePackSelect.value;
+  if (!sourcePack) return;
+  if (!elements.newPackInput.value.trim()) {
+    elements.newPackInput.value = `${sourcePack}-copy`;
+  }
+  if (!elements.newNameInput.value.trim()) {
+    const source = state.packs.find((pack) => pack.id === sourcePack);
+    elements.newNameInput.value = source ? `${source.name} Copy` : `${sourcePack} Copy`;
+  }
+  if (!elements.newCsvInput.value.trim()) {
+    elements.newCsvInput.value = `voices/${elements.newPackInput.value.trim()}.csv`;
+  }
 }
 
 function populatePathOptions() {
@@ -172,6 +214,17 @@ function renderList() {
 }
 
 function renderCurrentClip() {
+  const currentPack = state.packs.find((pack) => pack.id === state.selectedPack);
+  const canGeneratePack = Boolean(currentPack?.canSynthesize);
+  setGeneratePackEnabled(canGeneratePack);
+  if (canGeneratePack) {
+    elements.generatePackHint.textContent = "Generate or refresh all missing clips for this pack.";
+  } else if (currentPack?.missingEnv?.length) {
+    elements.generatePackHint.textContent = `Pack generation hidden until these env vars are set: ${currentPack.missingEnv.join(", ")}.`;
+  } else {
+    elements.generatePackHint.textContent = "Pack generation is not configured for the selected pack.";
+  }
+
   const clip = currentClip();
   if (!clip) {
     elements.clipMeta.textContent = "No matching clip";
@@ -181,7 +234,10 @@ function renderCurrentClip() {
     elements.audioPlayer.removeAttribute("src");
     elements.noteInput.value = "";
     elements.synthStatus.textContent = "Ready";
+    elements.translationHint.textContent = "Select a clip to review its CSV text.";
     setSynthControlsEnabled(false);
+    setSynthesisVisibility(false);
+    setSaveVisibility(false);
     return;
   }
 
@@ -190,10 +246,64 @@ function renderCurrentClip() {
   elements.clipTitle.textContent = clip.translation || clip.filename;
   elements.translationInput.value = clip.translation || "";
   elements.sourceText.textContent = clip.source || "-";
-  elements.audioPlayer.src = clipAudioUrl(clip);
+  if (clip.exists) {
+    elements.audioPlayer.src = clipAudioUrl(clip);
+  } else {
+    elements.audioPlayer.removeAttribute("src");
+  }
   elements.noteInput.value = review.note || "";
-  elements.synthStatus.textContent = clip.canSynthesize ? "Ready" : "Read-only";
-  setSynthControlsEnabled(Boolean(clip.canSynthesize));
+  elements.synthStatus.textContent = clip.canSynthesize ? "Ready" : (clip.canEdit ? "Editable" : "Read-only");
+  if (clip.canSynthesize) {
+    elements.translationHint.textContent = "Edit the CSV translation and resynthesize this clip.";
+  } else if (clip.missingEnv?.length) {
+    elements.translationHint.textContent = `Synthesis hidden until these env vars are set: ${clip.missingEnv.join(", ")}.`;
+  } else if (clip.canEdit) {
+    elements.translationHint.textContent = "Edit and save the CSV text for this clip.";
+  } else {
+    elements.translationHint.textContent = "This clip is view-only in the current workspace.";
+  }
+  setSynthControlsEnabled(Boolean(clip.canEdit));
+  setSynthesisVisibility(Boolean(clip.canSynthesize));
+  setSaveVisibility(Boolean(clip.canEdit));
+  elements.audioPlayer.classList.toggle("hidden", !clip.exists);
+}
+
+async function saveCurrentClip() {
+  const clip = currentClip();
+  if (!clip || !clip.canEdit) return;
+
+  elements.synthStatus.textContent = "Saving...";
+  elements.saveTextBtn.disabled = true;
+
+  try {
+    const payload = await fetchJson("/api/save-clip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pack: state.selectedPack,
+        clipId: clip.id,
+        translation: elements.translationInput.value.trim(),
+      }),
+    });
+
+    if (payload.clip) {
+      const clipIndex = state.clips.findIndex((entry) => entry.id === clip.id);
+      if (clipIndex >= 0) state.clips[clipIndex] = payload.clip;
+      const filteredIndex = state.filteredClips.findIndex((entry) => entry.id === clip.id);
+      if (filteredIndex >= 0) {
+        state.filteredClips[filteredIndex] = payload.clip;
+        state.selectedIndex = filteredIndex;
+      }
+      renderList();
+      renderCurrentClip();
+    }
+
+    elements.synthStatus.textContent = "Saved";
+  } catch (error) {
+    elements.synthStatus.textContent = `Error: ${error.message}`;
+  } finally {
+    elements.saveTextBtn.disabled = false;
+  }
 }
 
 async function resynthesizeCurrentClip() {
@@ -202,6 +312,7 @@ async function resynthesizeCurrentClip() {
 
   elements.synthStatus.textContent = "Synthesizing...";
   elements.synthesizeBtn.disabled = true;
+  elements.saveTextBtn.disabled = true;
 
   try {
     const payload = await fetchJson("/api/synthesize-clip", {
@@ -236,11 +347,72 @@ async function resynthesizeCurrentClip() {
   }
 }
 
+async function createPack() {
+  const sourcePack = elements.sourcePackSelect.value;
+  const newPack = elements.newPackInput.value.trim();
+  const newName = elements.newNameInput.value.trim();
+  const newCsv = elements.newCsvInput.value.trim();
+  const newVoice = elements.newVoiceInput.value.trim();
+
+  elements.createPackStatus.textContent = "Creating...";
+  elements.createPackBtn.disabled = true;
+
+  try {
+    const payload = await fetchJson("/api/create-pack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sourcePack, newPack, newName, newCsv, newVoice }),
+    });
+
+    const packsPayload = await fetchJson("/api/packs");
+    state.packs = packsPayload.packs;
+    populatePackOptions();
+    elements.packSelect.value = payload.pack;
+    elements.sourcePackSelect.value = sourcePack;
+    await loadPack(payload.pack);
+    elements.createPackStatus.textContent = `Created ${payload.pack}`;
+  } catch (error) {
+    elements.createPackStatus.textContent = `Error: ${error.message}`;
+  } finally {
+    elements.createPackBtn.disabled = false;
+  }
+}
+
+async function generateEntirePack() {
+  if (!state.selectedPack) return;
+
+  elements.generatePackHint.textContent = "Generating pack...";
+  elements.generatePackBtn.disabled = true;
+
+  try {
+    await fetchJson("/api/synthesize-pack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pack: state.selectedPack }),
+    });
+
+    const packsPayload = await fetchJson("/api/packs");
+    state.packs = packsPayload.packs;
+    populatePackOptions();
+    elements.packSelect.value = state.selectedPack;
+    if ([...elements.sourcePackSelect.options].some((option) => option.value === state.selectedPack)) {
+      elements.sourcePackSelect.value = state.selectedPack;
+    }
+    await loadPack(state.selectedPack);
+    elements.generatePackHint.textContent = "Pack generation finished.";
+  } catch (error) {
+    elements.generatePackHint.textContent = `Error: ${error.message}`;
+  } finally {
+    const currentPack = state.packs.find((pack) => pack.id === state.selectedPack);
+    setGeneratePackEnabled(Boolean(currentPack?.canSynthesize));
+  }
+}
+
 async function loadPack(packId) {
   state.selectedPack = packId;
   loadReviewStore(packId);
   const payload = await fetchJson(`/api/clips?pack=${encodeURIComponent(packId)}`);
-  state.clips = payload.clips.filter((clip) => clip.exists);
+  state.clips = payload.clips;
   state.selectedIndex = state.clips.length ? 0 : -1;
   populatePathOptions();
   applyFilters();
@@ -261,16 +433,28 @@ function togglePlayback() {
 
 function bindEvents() {
   elements.packSelect.addEventListener("change", () => loadPack(elements.packSelect.value));
+  elements.generatePackBtn.addEventListener("click", generateEntirePack);
+  elements.sourcePackSelect.addEventListener("change", suggestPackFields);
+  elements.newPackInput.addEventListener("input", () => {
+    if (!elements.newCsvInput.dataset.touched) {
+      elements.newCsvInput.value = `voices/${elements.newPackInput.value.trim() || "new-pack"}.csv`;
+    }
+  });
+  elements.newCsvInput.addEventListener("input", () => {
+    elements.newCsvInput.dataset.touched = "true";
+  });
   elements.searchInput.addEventListener("input", applyFilters);
   elements.pathFilter.addEventListener("change", applyFilters);
   elements.statusFilter.addEventListener("change", applyFilters);
   elements.prevBtn.addEventListener("click", () => moveSelection(-1));
   elements.nextBtn.addEventListener("click", () => moveSelection(1));
   elements.playBtn.addEventListener("click", togglePlayback);
+  elements.saveTextBtn.addEventListener("click", saveCurrentClip);
   elements.synthesizeBtn.addEventListener("click", resynthesizeCurrentClip);
+  elements.createPackBtn.addEventListener("click", createPack);
   elements.reloadClipBtn.addEventListener("click", () => {
     const clip = currentClip();
-    if (!clip) return;
+    if (!clip || !clip.exists) return;
     state.audioBust[clip.id] = Date.now();
     renderCurrentClip();
     elements.audioPlayer.load();
@@ -320,16 +504,24 @@ async function init() {
   const defaultPack = state.packs[0];
   if (defaultPack) {
     elements.packSelect.value = defaultPack.id;
+    elements.sourcePackSelect.value = defaultPack.id;
+    suggestPackFields();
     await loadPack(defaultPack.id);
   } else {
     elements.clipTitle.textContent = "No packs found";
     elements.translationInput.value = "Point the server at a workspace with SOUNDS/.";
+    elements.translationHint.textContent = "No reviewable clips were found.";
     setSynthControlsEnabled(false);
+    setSynthesisVisibility(false);
+    setGeneratePackEnabled(false);
   }
 }
 
 init().catch((error) => {
   elements.clipTitle.textContent = "Failed to load review app";
   elements.translationInput.value = error.message;
+  elements.translationHint.textContent = "The app could not finish loading.";
   setSynthControlsEnabled(false);
+  setSynthesisVisibility(false);
+  setGeneratePackEnabled(false);
 });

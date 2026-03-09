@@ -66,6 +66,24 @@ button, input, select, textarea, audio { font: inherit; }
 
 .subtitle { margin: 8px 0 18px; line-height: 1.5; }
 
+.create-pack-box {
+  margin: 18px 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px 14px;
+  background: rgba(255, 250, 241, 0.75);
+}
+
+.create-pack-box summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.create-pack-box[open] summary {
+  margin-bottom: 8px;
+}
+
 .field-label {
   display: block;
   margin: 16px 0 8px;
@@ -130,8 +148,14 @@ button:disabled {
 
 .clip-copy p { margin: 0; line-height: 1.45; }
 #translationInput { min-height: 108px; resize: vertical; }
+.input-hint {
+  margin: 8px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
 .synth-row { align-items: stretch; margin-bottom: 12px; }
 .synth-status { display: flex; align-items: center; justify-content: center; text-align: center; }
+.hidden { display: none !important; }
 audio { width: 100%; margin: 6px 0 18px; }
 .stats, .legend, .tips { margin-top: 18px; }
 .legend { display: grid; gap: 8px; }

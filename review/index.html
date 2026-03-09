@@ -20,8 +20,35 @@
         <p id="workspacePath">Loading...</p>
       </div>
 
+      <div class="workspace-box">
+        <label class="field-label">Pack Actions</label>
+        <button id="generatePackBtn" type="button">Generate Entire Pack</button>
+        <p id="generatePackHint" class="input-hint">Available when synthesis is configured for the selected pack.</p>
+      </div>
+
       <label class="field-label" for="packSelect">Pack</label>
       <select id="packSelect"></select>
+
+      <details class="create-pack-box">
+        <summary>Create New Pack</summary>
+        <label class="field-label" for="sourcePackSelect">Duplicate From</label>
+        <select id="sourcePackSelect"></select>
+
+        <label class="field-label" for="newPackInput">New Pack ID</label>
+        <input id="newPackInput" type="text" placeholder="fr_ca-custom">
+
+        <label class="field-label" for="newNameInput">Display Name</label>
+        <input id="newNameInput" type="text" placeholder="Quebec French Custom">
+
+        <label class="field-label" for="newCsvInput">CSV Path</label>
+        <input id="newCsvInput" type="text" placeholder="voices/fr-CA-custom.csv">
+
+        <label class="field-label" for="newVoiceInput">Voice Override</label>
+        <input id="newVoiceInput" type="text" placeholder="Optional Azure voice name">
+
+        <button id="createPackBtn" type="button">Create Pack</button>
+        <p id="createPackStatus" class="input-hint">Duplicate an existing pack to start a new language or accent variant.</p>
+      </details>
 
       <label class="field-label" for="searchInput">Search</label>
       <input id="searchInput" type="search" placeholder="Text, filename, context">
@@ -77,6 +104,7 @@
           <div>
             <label for="translationInput">AI Reads This Text</label>
             <textarea id="translationInput" rows="4" placeholder="Editable synthesis text"></textarea>
+            <p id="translationHint" class="input-hint">Edit and resynthesize when available.</p>
           </div>
           <div>
             <label>Source</label>
@@ -84,11 +112,13 @@
           </div>
         </div>
 
-        <div class="nav-row synth-row">
+        <div id="synthRow" class="nav-row synth-row">
+          <button id="saveTextBtn">Save Text</button>
           <button id="synthesizeBtn">Save + Resynthesize</button>
           <button id="reloadClipBtn">Reload Clip</button>
-          <div id="synthStatus" class="synth-status">Ready</div>
         </div>
+
+        <div id="synthStatus" class="synth-status">Ready</div>
 
         <audio id="audioPlayer" controls preload="none"></audio>
 
